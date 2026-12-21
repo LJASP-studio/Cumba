@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-22
+
 ### Fixed
 
 - Turning on the camera in the Mirror widget no longer closes Cumba now and then. The camera view attached itself to the camera while it was starting, and the two could clash; the view now reuses one preview that is set up before the camera starts.
@@ -300,7 +302,8 @@ Fixes from a security review of the code, done with AI assistance (not an extern
 - CI workflow (build, test, swift-format lint) and a release workflow that publishes an ad-hoc signed zip.
 - Contributor docs: README in Turkish, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates.
 
-[Unreleased]: https://github.com/LJASP-studio/Cumba/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/LJASP-studio/Cumba/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/LJASP-studio/Cumba/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/LJASP-studio/Cumba/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/LJASP-studio/Cumba/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/LJASP-studio/Cumba/compare/v1.3.0...v1.4.0
