@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Turning on the camera in the Mirror widget no longer closes Cumba now and then. The camera view attached itself to the camera while it was starting, and the two could clash; the view now reuses one preview that is set up before the camera starts.
+
 ## [1.5.0] - 2026-11-25
 
 ### Added
