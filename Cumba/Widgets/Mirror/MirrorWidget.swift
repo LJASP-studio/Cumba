@@ -68,10 +68,20 @@ final class MirrorWidget: NotchWidget {
 
 /// Owns the capture session. Every call to it runs on one private serial queue, because
 /// starting and stopping a session blocks.
+///
+/// The preview layer is made once, here, and stays attached to the session. Attaching a new
+/// preview layer each time the view appeared changed the session on the main thread while
+/// `startRunning()` was walking its outputs on the camera queue, and AVFoundation threw.
 final class CameraSession: @unchecked Sendable {
   let session = AVCaptureSession()
+  let previewLayer: AVCaptureVideoPreviewLayer
   private let queue = DispatchQueue(label: "io.github.muazfurkan.ljaspnotch.camera")
   private var isConfigured = false
+
+  init() {
+    previewLayer = AVCaptureVideoPreviewLayer(session: session)
+    previewLayer.videoGravity = .resizeAspectFill
+  }
 
   func start() {
     queue.async { [self] in
@@ -117,7 +127,7 @@ private struct MirrorView: View {
   var body: some View {
     switch widget.authorization {
     case .authorized where widget.isOn:
-      CameraPreview(session: widget.camera.session)
+      CameraPreview(previewLayer: widget.camera.previewLayer)
         // A mirror shows you flipped, like a real one.
         .scaleEffect(x: -1, y: 1)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -158,19 +168,51 @@ private struct MirrorView: View {
   }
 }
 
+/// Shows the session's one preview layer. The view only hosts it and never touches the session.
 private struct CameraPreview: NSViewRepresentable {
-  let session: AVCaptureSession
+  let previewLayer: AVCaptureVideoPreviewLayer
 
-  func makeNSView(context: Context) -> NSView {
-    let view = NSView()
-    let layer = AVCaptureVideoPreviewLayer(session: session)
-    layer.videoGravity = .resizeAspectFill
-    view.layer = layer
-    view.wantsLayer = true
-    return view
+  func makeNSView(context: Context) -> PreviewHostView {
+    PreviewHostView(previewLayer: previewLayer)
   }
 
-  func updateNSView(_ nsView: NSView, context: Context) {}
+  func updateNSView(_ nsView: PreviewHostView, context: Context) {}
+
+  static func dismantleNSView(_ nsView: PreviewHostView, coordinator: ()) {
+    nsView.detach()
+  }
+}
+
+private final class PreviewHostView: NSView {
+  private let previewLayer: AVCaptureVideoPreviewLayer
+
+  init(previewLayer: AVCaptureVideoPreviewLayer) {
+    self.previewLayer = previewLayer
+    super.init(frame: .zero)
+    wantsLayer = true
+    // A layer has one parent, so this also takes it from a view that is going away.
+    layer?.addSublayer(previewLayer)
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { nil }
+
+  override func layout() {
+    super.layout()
+    if previewLayer.superlayer === layer {
+      CATransaction.begin()
+      CATransaction.setDisableActions(true)
+      previewLayer.frame = bounds
+      CATransaction.commit()
+    }
+  }
+
+  /// Lets go of the layer unless a newer view has taken it already.
+  func detach() {
+    if previewLayer.superlayer === layer {
+      previewLayer.removeFromSuperlayer()
+    }
+  }
 }
 
 private struct MirrorSettingsView: View {
